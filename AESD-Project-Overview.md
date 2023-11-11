@@ -2,8 +2,6 @@
 
 # Overview
 
-Include at least one block diagram showing all hardware components and interactions.
-
 ![Block Diagram](https://github.com/cu-ecen-aeld/final-project-Silex93/blob/main/Block_Diagram.png)
 
 

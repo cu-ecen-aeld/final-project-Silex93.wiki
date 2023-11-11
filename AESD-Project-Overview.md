@@ -1,8 +1,10 @@
-TBD: Fill in all sections below, Writing "N/A" if a section is not applicable to your project.
+
 
 # Overview
-TBD: Add your project overview, including goals and motivation.
+
 Include at least one block diagram showing all hardware components and interactions.
+
+![Block Diagram](https://github.com/cu-ecen-aeld/final-project-Silex93/blob/main/Block_Diagram.png)
 
 
 # Target Build System

@@ -1,0 +1,187 @@
+# Introduction
+
+Web applications are very popular due to their security,scalability, portability ,structured development and ever increasing amount of functionality.In most web application deployments, they follow the three-tier architecture which consists of the presentation tier,application tier and the data tier.
+
+![Diagram-55-scaled](https://github.com/cu-ecen-aeld/final-project-Silex93/assets/13033849/9032a737-a6e0-4777-bd1d-ccf5c50c6e64)
+Source: https://www.clickittech.com/devops/web-application-architecture
+
+More on web application architecture can be found [here](https://www.clickittech.com/devops/web-application-architecture/)
+and [here](https://www.ibm.com/topics/three-tier-architecture)
+
+In the grand scheme of things, these layers are implemented by different actors working with each other. These typically are:
+
+-A Computer System
+-An Operating System
+-A Web Server
+-An Application Server
+-An Application
+-A Database
+-A Web Browser
+
+This tutorial, we are going to setup a flask application within our own build of Yocto Linux. The intention is that once the image is booted up, the Flask application would be running an accessible at the address/port specified thanks to the other supporting elements.Of course the web browser is up to the client so we have no control of that.For this tutorial, we would be using the following software for each:
+
+- Jetson Nano 2gb(Computer)
+- Yocto Linux
+- Nginx (Web Server)
+- Gunicorn(Application Server)
+- Flask (Application)
+- PostgreSQL (Database)
+
+# Pre-requisites
+
+Make sure to setup your host machine with the right pre-requistes as described here:https://docs.yoctoproject.org/brief-yoctoprojectqs/index.html#build-host-packages
+
+#Initial Setup
+
+We would be using the repo here https://github.com/OE4T/tegra-demo-distro.git as it is a good starting point for working with the jetson nano 2gb since it comes with many layers which we would need already added for us as git submodules. 
+
+Clone that repo, switch the branch and then setup the relevant submodules as shown below:
+
+```Bash
+ git clone https://github.com/OE4T/tegra-demo-distro.git
+ cd tegra-demo-distro
+ git checkout kirkstone-l4t-r32.7.x
+ git submodule update --init
+```
+Now we need to setup the environment with our specific machine. Do this by running:
+
+```
+source ./setup-env --machine jetson-nano-2gb-devkit
+
+```
+
+This would allow us to now run bitbake commands. Remember you need to rerun the source command whenever you logout and log back in!
+
+#Adding our own layer
+
+You would notice there a several layers already included within the repos directory. The layer directory contains symlinks to the individual layers added to the repos directory(which was pulled using the submodule init command).
+The first thing we should do is create and add our own layer for this project. More on layers is available [here](https://docs.yoctoproject.org/dev/dev-manual/layers.html).
+
+For this, cd into the layers/ directory and then run:
+```
+bitbake-layers create-layer meta-aesd-webapp
+bitbake-layers add-layer meta-aesd-webapp
+
+```
+This would create a layer with example configurations and then it would add it to our conf/local.conf file so it would be included when bitbake looks for recipes when we build our targets. This is done by simply editing the bblayers.conf file located in build/conf. Add to the BBLAYERS variable the path of your layer which you created.
+
+
+#Adding Nginx to our build
+
+As mentioned before we would like to use Nginx as our web server. There is a layer known as meta-webserver which contains recipes for different types of webservers. To add this layer to our project 
+
+Create a symbolic link to the layer. Similar to meta-networking and meta-oe. This layer is already within our repo directory. So to create a symbolic link inside of the layers directory:
+
+```Bash
+cd layers/
+ln -s ../repos/meta-openembedded/meta-webserver meta-aesd-webserver
+```
+
+Then to add this layer to our build, once again append it within the build/conf/bblayers.conf.
+
+Next, we want to customize the nginx [recipe ](https://github.com/openembedded/meta-openembedded/tree/master/meta-webserver/recipes-httpd/nginx) so it comes pre-configured with settings we want. Typically we don't directly modify recipes but rather we use bbappend files to alter recipes to our liking. For our purposes, we want to provide a different config file than the default one located [here](https://github.com/openembedded/meta-openembedded/blob/master/meta-webserver/recipes-httpd/nginx/files/nginx.conf)
+
+To creat a bbappends which targets the nginx recipe
+
+```cd layers
+recipetool newappend meta-aesd-webapp nginx
+```
+
+This would create the bbappends file and the right directory structure within our custom layer.
+
+Now we simply have one file to add to our bbappends file. Add the following line
+
+``` FILESEXTRAPATHS:prepend := "${THISDIR}/files:" ```
+
+This just prepends our files directory(in our  to all the paths being searched within the recipe.Now we add our custom nginx.conf which would get used instead of the default one.
+
+``` 
+cd meta-aesd-webapp/recipes-httpd/nginx
+mkdir files
+touch nginx.conf
+```
+
+Then simply paste the below inside our nginx.conf
+
+```
+user www;
+worker_processes 1;
+pid /run/nginx/nginx.pid;
+include /etc/nginx/modules-enabled/*.conf;
+error_log  /var/log/nginx/error.log warn;
+
+events {
+    worker_connections 768;
+    # multi_accept on;
+}
+
+http {
+    # Basic Settings
+    sendfile on;
+    tcp_nopush on;
+    tcp_nodelay on;
+    keepalive_timeout 65;
+    types_hash_max_size 2048;
+    # server_tokens off;
+
+    # server_names_hash_bucket_size 64;
+    # server_name_in_redirect off;
+
+    include       /etc/nginx/mime.types;
+    default_type  application/octet-stream;
+
+    # SSL Settings
+    ssl_protocols TLSv1 TLSv1.1 TLSv1.2 TLSv1.3; # Dropping SSLv3, ref: POODLE
+    ssl_prefer_server_ciphers on;
+
+    ## Logging
+    access_log /var/log/nginx/access.log;
+    error_log /var/log/nginx/error.log;
+
+    ## Gzip settings
+    gzip  on;
+
+    gzip_vary on;
+    gzip_proxied any;
+    gzip_comp_level 6;
+    gzip_buffers 16 8k;
+    gzip_http_version 1.1;
+    gzip_types text/plain text/css application/json application/javascript text/xml application/xml application/xml+rss text/javascript;
+	
+	
+	server {
+		listen 80;
+		server_name localhost;
+		
+	 location / {
+      # checks for static file, if not found proxy to app
+      try_files $uri @proxy_to_app;
+    }
+		
+	
+
+    location @proxy_to_app {
+        proxy_pass http://127.0.0.1:8000;  # Gunicorn address and port
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Additional configuration options, such as SSL, access logs, etc., can be added here
+}
+
+    ## Virtual Host Configs
+    include /etc/nginx/conf.d/*.conf;
+    #include /etc/nginx/sites-enabled/*;
+}
+```
+
+
+
+
+
+
+
+
+

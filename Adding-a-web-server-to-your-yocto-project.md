@@ -66,7 +66,7 @@ bitbake-layers add-layer meta-aesd-webapp
 This would create a layer with example configurations and then it would add it to our conf/local.conf file so it would be included when bitbake looks for recipes when we build our targets. This is done by simply editing the bblayers.conf file located in build/conf. Add to the BBLAYERS variable the path of your layer which you created.
 
 
-#Adding Nginx to our build
+#Adding and configuring nginx to our layer
 
 As mentioned before we would like to use Nginx as our web server. There is a layer known as meta-webserver which contains recipes for different types of webservers. To add this layer to our project 
 
@@ -176,11 +176,75 @@ http {
     #include /etc/nginx/sites-enabled/*;
 }
 ```
+The main change here is commenting out #/etc/nginx/sites-enabled/* and redirecting traffic to our app which would run on port 8000. Note that by default our server configuration listens to port 80. With that, when we build a recipe including nginx, our conf file would be used.
+
+To actually add nginx to our build, there a multiple ways of doing this but for simplicty, we would edit the build/conf/local.conf file directly. To the bottom of the conf file add:
+
+```
+IMAGE_INSTALL:append = " nginx"
+```
+Note that you need a space before 'nginx'.
+
+#Adding and configuring PostgreSQL to our layer
+
+Now we want to add postgreSQL to our image.Fortunately the recipe for postgresql is already included within the meta-oe layer which is included in the project by default.
+So now we just add it to the local.conf file so now our added line should look like this:
 
 
+```
+IMAGE_INSTALL:append = " nginx postgresql"
+```
+By default, PostgreSQL recipe is set to not auto-start the postgres service. You can check this within the recipe right [here](https://github.com/openembedded/meta-openembedded/blob/402affcc073db39f782c1ebfd718edd5f11eed4c/meta-oe/recipes-dbs/postgresql/postgresql.inc#L44). So we would like to change that with an appends file similar to what we did for nginx. First lets create our bbappends file similar to last time.
 
 
+```cd layers
+recipetool newappend meta-aesd-webapp postgresql
 
+```
+
+Now within the appends file, we add the line:
+
+``` SYSTEMD_AUTO_ENABLE:${PN} = "enable" ```
+
+Now it should cause postgresql service to autostart.
+
+Before using the database, we need to initialize the database cluster. to do this, there is a program known as postgresql-setup. The problem is we wan this to run on the actual target machine (jetson nano). So to do this we use a special function called pkg_postinst_ontarget. More on post-installation scripts can be found here: https://docs.yoctoproject.org/dev/singleindex.html#post-installation-scripts.
+
+Edit the bbappends file so it now looks like this:
+
+```
+SYSTEMD_AUTO_ENABLE:${PN} = "enable"
+pkg_postinst_ontarget:${PN}(){
+	${bindir}/${PN}-setup initdb
+}
+```
+
+Now our image would contain postgresql which systemd would start up upon boot and would be initialized.
+
+#Adding gunicorn flask and sqlalchemy python packages
+
+For our flask application deployment, we would need several python packages. 
+
+For flask we would need to add the Flask extension.
+Recall our Applications server is going to be gunicorn so we would need to add that to our image as well.
+To interact with out database, although not necessary,it is very common to use an [ORM](https://www.freecodecamp.org/news/what-is-an-orm-the-meaning-of-object-relational-mapping-database-tools/). A very popular one in the python world is SQLAlchemy so we will be adding that too.
+
+Fortunately all of these recipes are already included in the meta-python layer which is included in our project already. So now we just have to add these to our local.conf. The line we added should now look like this:
+
+```
+IMAGE_INSTALL:append = " nginx postgresql python3-gunicorn python3-flask python3-sqlalchemy"
+```
+#Adding a custom recipe for the python psycopg2 package
+
+Although something we won't explicitly use it, [psycopg2 ](https://www.psycopg.org/) is a python package that sqlAlchemy uses inorder to connect to a postgreSQL database. 
+
+We would like this python package but unfortunately I have run into problems with the two recipes available that I have found previously so we are going to just create our own recipe.To do this, we are going to use a useful tool called [pipoe](https://pypi.org/project/pipoe/). This creates recipes for us based on a pip package that exists.
+
+First install pipoe by doing
+
+``` python3 -m pip install pipoe``
+
+Then lets create the location where the recipe would live
 
 
 

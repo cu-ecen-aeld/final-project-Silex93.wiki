@@ -259,7 +259,7 @@ Next cd to the newly created directory and run
 
 ```Shell
 pipoe -p psycopg2
-``
+```
 
 You may get a warning about licensing, just type "LGPLv3"
 

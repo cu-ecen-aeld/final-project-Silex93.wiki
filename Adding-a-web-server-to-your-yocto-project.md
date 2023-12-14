@@ -5,13 +5,13 @@ and [here](https://www.ibm.com/topics/three-tier-architecture)
 
 In the grand scheme of things, these layers are implemented by different actors working with each other. These typically are:
 
--A Computer System
--An Operating System
--A Web Server
--An Application Server
--An Application
--A Database
--A Web Browser
+* A Computer System
+* An Operating System
+* A Web Server
+* An Application Server
+* An Application
+* A Database
+* A Web Browser
 
 This tutorial, we are going to setup a flask application within our own build of Yocto Linux. The intention is that once the image is booted up, the Flask application would be running an accessible at the address/port specified thanks to the other supporting elements.Of course the web browser is up to the client so we have no control of that.For this tutorial, we would be using the following software for each:
 

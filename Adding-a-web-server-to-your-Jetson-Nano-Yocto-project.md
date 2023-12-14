@@ -335,7 +335,55 @@ DEPENDS = "postgresql"
 right after the line with "LIC_FILES_CHKSUM".
 
 Now if we went and try to build demo-image-full or python-psycopg2, we would run into this error:
-![image](https://github.com/cu-ecen-aeld/final-project-Silex93/assets/13033849/b6436a21-c36b-479d-a498-568844dfe10c)
+
+```Shell
+NOTE: Executing Tasks
+ERROR: python-psycopg2-2.9.9-r0 do_compile: 'python3 setup.py bdist_wheel ' execution failed.
+ERROR: python-psycopg2-2.9.9-r0 do_compile: ExecutionError('/home/kroosier/AESD/tegra-demo-distro/build/tmp/work/armv8a-oe4t-linux/python-psycopg2/2.9.9-r0/temp/run.do_compile.709900', 1, None, None)
+ERROR: Logfile of failure stored in: /home/kroosier/AESD/tegra-demo-distro/build/tmp/work/armv8a-oe4t-linux/python-psycopg2/2.9.9-r0/temp/log.do_compile.709900
+Log data follows:
+| DEBUG: Executing shell function do_compile
+| running bdist_wheel
+| running build
+| running build_py
+| creating build
+| creating build/lib.linux-x86_64-3.10
+| creating build/lib.linux-x86_64-3.10/psycopg2
+| copying lib/tz.py -> build/lib.linux-x86_64-3.10/psycopg2
+| copying lib/_ipaddress.py -> build/lib.linux-x86_64-3.10/psycopg2
+| copying lib/sql.py -> build/lib.linux-x86_64-3.10/psycopg2
+| copying lib/pool.py -> build/lib.linux-x86_64-3.10/psycopg2
+| copying lib/errors.py -> build/lib.linux-x86_64-3.10/psycopg2
+| copying lib/__init__.py -> build/lib.linux-x86_64-3.10/psycopg2
+| copying lib/extras.py -> build/lib.linux-x86_64-3.10/psycopg2
+| copying lib/_range.py -> build/lib.linux-x86_64-3.10/psycopg2
+| copying lib/_json.py -> build/lib.linux-x86_64-3.10/psycopg2
+| copying lib/errorcodes.py -> build/lib.linux-x86_64-3.10/psycopg2
+| copying lib/extensions.py -> build/lib.linux-x86_64-3.10/psycopg2
+| running build_ext
+|
+| Error: pg_config executable not found.
+|
+| pg_config is required to build psycopg2 from source.  Please add the directory
+| containing pg_config to the $PATH or specify the full executable path with the
+| option:
+|
+|     python setup.py build_ext --pg-config /path/to/pg_config build ...
+|
+| or with the pg_config option in 'setup.cfg'.
+|
+| If you prefer to avoid building psycopg2 from source, please install the PyPI
+| 'psycopg2-binary' package instead.
+|
+| For further information please check the 'doc/src/install.rst' file (also at
+| <https://www.psycopg.org/docs/install.html>).
+|
+| ERROR: 'python3 setup.py bdist_wheel ' execution failed.
+| WARNING: exit code 1 from a shell command.
+ERROR: Task (/home/kroosier/AESD/tegra-demo-distro/layers/meta-aesd-webapp/recipes-psycopg/psycopg/python-psycopg2_2.9.9.bb:do_compile) failed with exit code '1'
+NOTE: Tasks Summary: Attempted 1575 tasks of which 1567 didn't need to be rerun and 1 failed.
+
+```
 
 A fix was implemented for this via a patch as shown [here](https://docs.yoctoproject.org/pipermail/meta-virtualization/2015-August/001209.html). We can't use this exact [patch ](https://git.yoctoproject.org/meta-cloud-services/tree/meta-openstack/recipes-devtools/python/python-psycopg2/remove-pg-config.patch?h=kirkstone) since it is related to a previous version of the psycopg2 source code rand it would fail to apply. So let's create the patch ourselves!
 

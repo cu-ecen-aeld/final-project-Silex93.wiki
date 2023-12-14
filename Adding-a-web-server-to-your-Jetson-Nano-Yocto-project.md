@@ -112,7 +112,8 @@ mkdir files
 touch nginx.conf
 ```
 
-Then simply paste the below inside our nginx.conf
+For the nginx.conf contents, you basically want to modify the structure to look as similar as possible to what is shown below. The base nginx.conf that I used is found in the recipe which we would be appending to. You can see the original one [here](https://github.com/openembedded/meta-openembedded/blob/master/meta-webserver/recipes-httpd/nginx/files/nginx.conf).
+The modified one I used which works with nginx 1.252 is shown below :
 
 ```Nginx
 user www;
@@ -191,7 +192,6 @@ http
 	#include /etc/nginx/sites-enabled/*;
 }
 ```
-The base nginx.conf that I used is found in the recipe which we would be appending to. You can see the original one [here](https://github.com/openembedded/meta-openembedded/blob/master/meta-webserver/recipes-httpd/nginx/files/nginx.conf).
 
 The main changes are:
 

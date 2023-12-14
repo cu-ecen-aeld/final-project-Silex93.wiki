@@ -446,7 +446,23 @@ This could take a couple hours depending on how good your host machine is, but s
 
 Once the build is complete you could follow the instructions [here ](https://github.com/OE4T/meta-tegra/wiki/Flashing-the-Jetson-Dev-Kit)to flash the image. My rootfs.ext4 came up to be 14gb so have a sufficently large sd card!
 
-# Testing out the application
+# Testing out the image
+
+To check if postgres/nginx service is running we can do
+
+```Shell
+systemctl status postgresql
+systemctl status nginx
+```
+Upon doing the following, I get:
+
+![image](https://github.com/cu-ecen-aeld/final-project-Silex93/assets/13033849/78afb828-dfe7-4e74-b209-e9badc9f0977)
+
+
+![image](https://github.com/cu-ecen-aeld/final-project-Silex93/assets/13033849/c2388c9f-302e-4164-bb98-4cdfded4e124)
+
+
+
 
 
 

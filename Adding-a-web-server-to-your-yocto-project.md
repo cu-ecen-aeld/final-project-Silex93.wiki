@@ -238,7 +238,7 @@ IMAGE_INSTALL:append = " nginx postgresql python3-gunicorn python3-flask python3
 ```
 
 
-#Adding a custom recipe for the python psycopg2 package
+# Adding a custom recipe for the python psycopg2 package
 
 Although something we won't explicitly use it, [psycopg2 ](https://www.psycopg.org/) is a python package that sqlAlchemy uses inorder to connect to a postgreSQL database. 
 

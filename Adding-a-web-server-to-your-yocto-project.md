@@ -31,13 +31,13 @@ This tutorial, we are going to setup a flask application within our own build of
 
 Make sure to setup your host machine with the right pre-requistes as described here:https://docs.yoctoproject.org/brief-yoctoprojectqs/index.html#build-host-packages
 
-#Initial Setup
+# Initial Setup
 
 We would be using the repo here https://github.com/OE4T/tegra-demo-distro.git as it is a good starting point for working with the jetson nano 2gb since it comes with many layers which we would need already added for us as git submodules. 
 
 Clone that repo, switch the branch and then setup the relevant submodules as shown below:
 
-```Bash
+```Shell
  git clone https://github.com/OE4T/tegra-demo-distro.git
  cd tegra-demo-distro
  git checkout kirkstone-l4t-r32.7.x
@@ -45,7 +45,7 @@ Clone that repo, switch the branch and then setup the relevant submodules as sho
 ```
 Now we need to setup the environment with our specific machine. Do this by running:
 
-```
+```Shell
 source ./setup-env --machine jetson-nano-2gb-devkit
 
 ```
@@ -58,7 +58,7 @@ You would notice there a several layers already included within the repos direct
 The first thing we should do is create and add our own layer for this project. More on layers is available [here](https://docs.yoctoproject.org/dev/dev-manual/layers.html).
 
 For this, cd into the layers/ directory and then run:
-```
+```Shell
 bitbake-layers create-layer meta-aesd-webapp
 bitbake-layers add-layer meta-aesd-webapp
 
@@ -66,13 +66,13 @@ bitbake-layers add-layer meta-aesd-webapp
 This would create a layer with example configurations and then it would add it to our conf/local.conf file so it would be included when bitbake looks for recipes when we build our targets. This is done by simply editing the bblayers.conf file located in build/conf. Add to the BBLAYERS variable the path of your layer which you created.
 
 
-#Adding and configuring nginx to our layer
+# Adding and configuring nginx to our layer
 
 As mentioned before we would like to use Nginx as our web server. There is a layer known as meta-webserver which contains recipes for different types of webservers. To add this layer to our project 
 
 Create a symbolic link to the layer. Similar to meta-networking and meta-oe. This layer is already within our repo directory. So to create a symbolic link inside of the layers directory:
 
-```Bash
+```Shell
 cd layers/
 ln -s ../repos/meta-openembedded/meta-webserver meta-aesd-webserver
 ```
@@ -83,7 +83,8 @@ Next, we want to customize the nginx [recipe ](https://github.com/openembedded/m
 
 To create a bbappends which targets the nginx recipe
 
-```cd layers
+```Shell
+cd layers
 recipetool newappend meta-aesd-webapp nginx
 ```
 
@@ -91,11 +92,13 @@ This would create the bbappends file and the right directory structure within ou
 
 Now we simply have one file to add to our bbappends file. Add the following line
 
-``` FILESEXTRAPATHS:prepend := "${THISDIR}/files:" ```
+```Bitbake 
+FILESEXTRAPATHS:prepend := "${THISDIR}/files:" 
+```
 
 This just prepends our files directory(in our  to all the paths being searched within the recipe.Now we add our custom nginx.conf which would get used instead of the default one.
 
-``` 
+```Shell
 cd meta-aesd-webapp/recipes-httpd/nginx
 mkdir files
 touch nginx.conf
@@ -103,7 +106,7 @@ touch nginx.conf
 
 Then simply paste the below inside our nginx.conf
 
-```
+```Nginx
 user www;
 worker_processes 1;
 pid /run/nginx/nginx.pid;
@@ -180,7 +183,7 @@ The main change here is commenting out #/etc/nginx/sites-enabled/* and redirecti
 
 To actually add nginx to our build, there a multiple ways of doing this but for simplicty, we would edit the build/conf/local.conf file directly. To the bottom of the conf file add:
 
-```
+```Bitbake
 IMAGE_INSTALL:append = " nginx"
 ```
 Note that you need a space before 'nginx'.
@@ -191,20 +194,22 @@ Now we want to add postgreSQL to our image.Fortunately the recipe for postgresql
 So now we just add it to the local.conf file so now our added line should look like this:
 
 
-```
+```Bitbake
 IMAGE_INSTALL:append = " nginx postgresql"
 ```
+
 By default, PostgreSQL recipe is set to not auto-start the postgres service. You can check this within the recipe right [here](https://github.com/openembedded/meta-openembedded/blob/402affcc073db39f782c1ebfd718edd5f11eed4c/meta-oe/recipes-dbs/postgresql/postgresql.inc#L44). So we would like to change that with an appends file similar to what we did for nginx. First lets create our bbappends file similar to last time.
 
 
-```cd layers
+```Shell
+cd layers
 recipetool newappend meta-aesd-webapp postgresql
 
 ```
 
 Now within the appends file, we add the line:
 
-``` 
+```Bitbake
 SYSTEMD_AUTO_ENABLE:${PN} = "enable" 
 ```
 
@@ -214,7 +219,7 @@ Before using the database, we need to initialize the database cluster. to do thi
 
 Edit the bbappends file so it now looks like this:
 
-```
+```Bitbake
 SYSTEMD_AUTO_ENABLE:${PN} = "enable"
 pkg_postinst_ontarget:${PN}(){
 	${bindir}/${PN}-setup initdb
@@ -233,7 +238,7 @@ To interact with out database, although not necessary,it is very common to use a
 
 Fortunately all of these recipes are already included in the meta-python layer which is included in our project already. So now we just have to add these to our local.conf. The line we added should now look like this:
 
-```
+```Bitbake
 IMAGE_INSTALL:append = " nginx postgresql python3-gunicorn python3-flask python3-sqlalchemy"
 ```
 
@@ -246,17 +251,18 @@ We would like this python package but unfortunately I have run into problems wit
 
 First install pipoe by doing
 
-``` python3 -m pip install pipoe ```
+```Shell
+ python3 -m pip install pipoe 
+```
 
 Then lets create the location where the recipe would live by doing:
 
-```
+```Shell
 mkdir -p meta-aesd-webapp/recipes-devtools/psycopg2
-
 ```
 Next cd to the newly created directory and run
 
-```
+```Shell
 pipoe -p psycopg2
 ``
 
@@ -264,11 +270,15 @@ You may get a warning about licensing, just type "LGPLv3"
 
 This should generate a psycopg2_x.x.x.bb file. To avoid warnings and issues, edit line 16 to inherit setuptool3 instead of setuptools and also add pypi. Line 16 should now look like:
 
-``` inherit setuptools3 pypi ```
+```Bitbake
+ inherit setuptools3 pypi 
+```
 
 Also, to build this package,we require dependencies that postgresql package uses so lets add:
 
-```DEPENDS = "postgresql"```
+```Bitbake
+DEPENDS = "postgresql"
+```
 
 right after the line with "LIC_FILES_CHKSUM".
 
@@ -283,11 +293,15 @@ Since we are building psycopg2, we need the to install libpq-dev in debian/ubunu
 
 Now run
 
-```devtool modify python-psycopg2 ```
+```Shell
+devtool modify python-psycopg2
+```
 
 You would have gotten output which looked something like:
 
-```Recipe python-psycopg2 now set up to build from /home/aesdstudent/tegra-demo-distro/build/workspace/sources/python-psycopg2``
+``` 
+Recipe python-psycopg2 now set up to build from /home/aesdstudent/tegra-demo-distro/build/workspace/sources/python-psycopg2
+```
 
 This would now extract the source tree to a directory within our build directory. We can now go in and modify what we need to change and then we can save the changes by committing them and then running devtool-update-recipe python-psycopg2. This command would update our recipe with a patch!. 
 
@@ -298,22 +312,28 @@ According to the patch, the change we want to make is to the setup.cfg file by s
 
 Now on your system we need the location of pg_config.Get this by running 
 
-``` which pg_config ```
+```Shell
+which pg_config 
+```
 
 This returns a path of /usr/bin/pgconfig for me so ill be using that 
 
 Using a text editor, open the setup.cfg file and change the pg_config line to the path obtained. So for me i set it to.
 
-``` pg_config=/usr/bin/pg_config ```
+```Text
+pg_config=/usr/bin/pg_config 
+```
 
 
-Now before commiting, we can test the build by doing 
+Now before committing, we can test the build by doing 
 
-``` bitbake python-psycopg2 ```
+```Bitbake 
+bitbake python-psycopg2 
+```
 
 This is possible because devtool actually changes the location python-psycopg2 builds from to the new temporary directory instead of the SRC specified in our recipe. Now we are happy that it builds, we commit the changes using:
 
-```Bash 
+```Shell
 git add setup.cfg setup.py
 git commit -m "Modified for bitbake"
 
@@ -321,17 +341,21 @@ git commit -m "Modified for bitbake"
 
 Now that we have commited, we can update our original recipe with the patch and the patch file by doing
 
-``` devtool update-recipe python-psycopg2 ```
+```Shell
+devtool update-recipe python-psycopg2 
+```
 
 If you check the directory containing the recipe we made, you will see the patch file created in a files/ directory as well as a modification to the actual recipe to include this patch!
 
 Now that we are finished with the patch, we can use 
 
-``` devtool reset python-psycopg2 ```
+```Shell
+devtool reset python-psycopg2 
+```
 
 Lastly, to include this in our image, we would again update our local.conf file so it now has:
 
-```
+```Shell
 IMAGE_INSTALL:append = " nginx postgresql python3-gunicorn python3-flask python3-sqlalchemy python-psycopg2"
 ```
 
@@ -341,20 +365,21 @@ Lastly, we have to add our actual flask application and make sure it runs at sta
 
 First run
 
-```
+```Shell
 mkdir -p meta-aesd-webapp/recipes-aesd/aesdwebapp
 cd meta-aesd-webapp/recipes-aesd/aesdwebapp
-
 ```
-Now create a new file called aesdwebapp_0.1.bb inside this directory by :
+Now create a new file called aesdwebapp_0.1.bb inside this directory by using :
 
-``` touch aesdwebapp_0.1.bb ```
+```Shell
+touch aesdwebapp_0.1.bb
+```
 
 For the source code of the app, we are going to be using https://github.com/Silex93/aesdFlaskApp which is a basic example flask application.
 
 Copy and paste the content below inside of aesdwebapp_0.1.bb
 
-```
+```Bitbake
 LICENSE = "CLOSED"
 SRC_URI = "git://github.com/Silex93/aesdFlaskApp.git;protocol=https;branch=master"
 SRCREV = "c6e3b8f743347ffd6346ea1e831a2736c81e9236"
@@ -387,7 +412,7 @@ do_install () {
 ```
 In the same location as the recipe, create a files directory and create a file called aesdFlaskApp.service. Inside this file, copy and paste the following
 
-```
+```desktop
 [Unit]
 Description=An Example Flask Application
 
@@ -406,8 +431,7 @@ This recipe installs our application and starts it using the systemd service. Fo
 
 Once again, we must add this recipe to our list within out local,conf. It should now look like:
 
-```
-
+```Bitbake
 IMAGE_INSTALL:append = " postgresql nginx python3-gunicorn python3-flask python3-sqlalchemy python-psycopg2 aesdwebapp"
 ```
 

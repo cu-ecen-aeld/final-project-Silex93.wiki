@@ -377,16 +377,18 @@ Copy and paste the content below inside of aesdwebapp_0.1.bb
 ```Bitbake
 LICENSE = "CLOSED"
 SRC_URI = "git://github.com/Silex93/aesdFlaskApp.git;protocol=https;branch=master"
-SRCREV = "c6e3b8f743347ffd6346ea1e831a2736c81e9236"
+SRCREV = "463a254e29da304b940ccc79978a91b96dd414f4"
 S = "${WORKDIR}/git"
 
 
 inherit systemd
 
 SYSTEMD_AUTO_ENABLE = "enable"
-SYSTEMD_SERVICE_${PN} = "aesdFlaskApp.service"
+SYSTEMD_PACKAGES = "aesdwebapp"
+SYSTEMD_SERVICE:${PN} = "aesdFlaskApp.service"
 
-SRC_URI_append = " file://aesdFlaskApp.service "
+
+SRC_URI:append = " file://aesdFlaskApp.service "
 
 FILES:${PN} += "${bindir}/aesdFlaskApp ${bindir}/aesdFlaskApp/*  ${systemd_unitdir}/system/aesdFlaskApp.service"
 

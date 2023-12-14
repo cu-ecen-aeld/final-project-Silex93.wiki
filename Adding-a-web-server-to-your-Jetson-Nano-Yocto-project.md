@@ -583,6 +583,33 @@ And thats it!!
 You could of course add much more functionality to the flask web app or you could use a different web server like apache or even a different python web framework like django, or even a different language altogether in the form of ruby and ruby on rails!
 
 
+NOTE while postgres does indeed run, I am not sure why the app fails to authenticate with it. The error recieved is:
+
+```Shell
+Traceback (most recent call last):
+  File "/usr/lib/python3.10/site-packages/flask/app.py", line 2077, in wsgi_app
+    response = self.full_dispatch_request()
+  File "/usr/lib/python3.10/site-packages/flask/app.py", line 1525, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "/usr/lib/python3.10/site-packages/flask/app.py", line 1523, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "/usr/lib/python3.10/site-packages/flask/app.py", line 1509, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**req.view_args)
+  File "/usr/bin/aesdFlaskApp/app.py", line 23, in test_db
+    connection = psycopg2.connect(
+  File "/usr/lib/python3.10/site-packages/psycopg2/__init__.py", line 122, in connect
+    conn = _connect(dsn, connection_factory=connection_factory, **kwasync)
+psycopg2.OperationalError: connection to server at "localhost" (::1), port 5432 failed: FATAL:  Ident authentication failed for user "postgres"
+
+```
+
+
+This could be future work to figure out how to solve this. Editing the pg_hba.conf to trust any TCP connection works, but of course is very dangerous.
+
+
+Note that this tutorial has a couple of vulnerabilities and should not be placed in a production environment without careful consideration the nginx/postgresql and flask web app configuration.
+
+
 
 
 

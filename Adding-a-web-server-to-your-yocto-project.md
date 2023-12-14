@@ -448,19 +448,32 @@ Once the build is complete you could follow the instructions [here ](https://git
 
 # Testing out the image
 
-To check if postgres/nginx service is running we can do
+To check if postgre,nginx and aesdWebapp service is running we can do several tests:
 
 ```Shell
 systemctl status postgresql
-systemctl status nginx
 ```
-Upon doing the following, I get:
 
 ![image](https://github.com/cu-ecen-aeld/final-project-Silex93/assets/13033849/78afb828-dfe7-4e74-b209-e9badc9f0977)
 
-
+```Shell
+systemctl status nginx
+```
 ![image](https://github.com/cu-ecen-aeld/final-project-Silex93/assets/13033849/c2388c9f-302e-4164-bb98-4cdfded4e124)
 
+```Shell
+systemctl status aesdFlaskApp
+```
+![image](https://github.com/cu-ecen-aeld/final-project-Silex93/assets/13033849/b83483f1-40bb-4435-8de7-285eade70116)
+
+Note we see gunicorn is serving our flask app at port 8000. Now for the final test, we navigate to the device's ip address in our browser, by default the http port 80 is used which should redirect to our app served by gunicorn on port 8000. When i navigate to the address i get the page we are looking for:
+
+![image](https://github.com/cu-ecen-aeld/final-project-Silex93/assets/13033849/2a261107-49d8-41fd-800f-5d357e32a6cf)
+
+
+And thats it!!
+
+You could of course add much more functionality to the flask web app or you could use a different web server like apache or even a different python web framework like django, or even a different language altogether in the form of ruby and ruby on rails!
 
 
 

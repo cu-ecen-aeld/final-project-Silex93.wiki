@@ -204,7 +204,9 @@ recipetool newappend meta-aesd-webapp postgresql
 
 Now within the appends file, we add the line:
 
-``` SYSTEMD_AUTO_ENABLE:${PN} = "enable" ```
+``` 
+SYSTEMD_AUTO_ENABLE:${PN} = "enable" 
+```
 
 Now it should cause postgresql service to autostart.
 
@@ -244,7 +246,7 @@ We would like this python package but unfortunately I have run into problems wit
 
 First install pipoe by doing
 
-``` python3 -m pip install pipoe``
+``` python3 -m pip install pipoe ```
 
 Then lets create the location where the recipe would live by doing:
 
@@ -332,6 +334,104 @@ Lastly, to include this in our image, we would again update our local.conf file 
 ```
 IMAGE_INSTALL:append = " nginx postgresql python3-gunicorn python3-flask python3-sqlalchemy python-psycopg2"
 ```
+
+# Adding the Flask application to our image
+
+Lastly, we have to add our actual flask application and make sure it runs at startup. To do this we are going to create a new recipe for the Flask application.
+
+First run
+
+```
+mkdir -p meta-aesd-webapp/recipes-aesd/aesdwebapp
+cd meta-aesd-webapp/recipes-aesd/aesdwebapp
+
+```
+Now create a new file called aesdwebapp_0.1.bb inside this directory by :
+
+``` touch aesdwebapp_0.1.bb ```
+
+For the source code of the app, we are going to be using https://github.com/Silex93/aesdFlaskApp which is a basic example flask application.
+
+Copy and paste the content below inside of aesdwebapp_0.1.bb
+
+```
+LICENSE = "CLOSED"
+SRC_URI = "git://github.com/Silex93/aesdFlaskApp.git;protocol=https;branch=master"
+SRCREV = "c6e3b8f743347ffd6346ea1e831a2736c81e9236"
+S = "${WORKDIR}/git"
+
+
+inherit systemd
+
+SYSTEMD_AUTO_ENABLE = "enable"
+SYSTEMD_SERVICE_${PN} = "aesdFlaskApp.service"
+
+SRC_URI_append = " file://aesdFlaskApp.service "
+
+FILES:${PN} += "${bindir}/aesdFlaskApp ${bindir}/aesdFlaskApp/*  ${systemd_unitdir}/system/aesdFlaskApp.service"
+
+do_install () {
+	#Install the flask application directories and files in /usr/bindir
+	install -d ${D}${bindir}
+	install -d ${D}${bindir}/aesdFlaskApp
+	install -d ${D}${bindir}/aesdFlaskApp/templates
+	
+	install -m 0755 ${S}/app.py ${D}${bindir}/aesdFlaskApp/
+	install -m 0755 ${S}/templates/index.html ${D}${bindir}/aesdFlaskApp/templates/
+	
+	#Install the startup script
+	install -d ${D}/${systemd_unitdir}/system
+	install -m 0644 ${WORKDIR}/aesdFlaskApp.service ${D}/${systemd_unitdir}/system
+	
+}
+```
+In the same location as the recipe, create a files directory and create a file called aesdFlaskApp.service. Inside this file, copy and paste the following
+
+```
+[Unit]
+Description=An Example Flask Application
+
+[Service]
+ExecStart=gunicorn -b 0.0.0.0:8000 app:app
+WorkingDirectory=/usr/bin/aesdFlaskApp
+User=postgres
+Group=postgres
+
+
+[Install]
+WantedBy=multi-user.target
+```
+
+This recipe installs our application and starts it using the systemd service. For that, we specified a service file called aesdFlaskApp.service and that actually starts the flask app using gunicorn and running as the postgres user (important for ident authentication to postgres).
+
+Once again, we must add this recipe to our list within out local,conf. It should now look like:
+
+```
+
+IMAGE_INSTALL:append = " postgresql nginx python3-gunicorn python3-flask python3-sqlalchemy python-psycopg2 aesdwebapp"
+```
+
+#Build the image
+
+Finally we can build the image, we do this simply by running 
+
+```Shell
+
+bitbake demo-image-full
+
+```
+This could take a couple hours depending on how good your host machine is, but successive builds would be much quicker!
+
+
+# Flashing the image
+
+Once the build is complete you could follow the instructions [here ](https://github.com/OE4T/meta-tegra/wiki/Flashing-the-Jetson-Dev-Kit)to flash the image
+
+#Testing out the application
+
+
+
+
 
 
 

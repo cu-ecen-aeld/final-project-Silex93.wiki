@@ -52,7 +52,7 @@ source ./setup-env --machine jetson-nano-2gb-devkit
 
 This would allow us to now run bitbake commands. Remember you need to rerun the source command whenever you logout and log back in!
 
-#Adding our own layer
+# Adding our own layer
 
 You would notice there a several layers already included within the repos directory. The layer directory contains symlinks to the individual layers added to the repos directory(which was pulled using the submodule init command).
 The first thing we should do is create and add our own layer for this project. More on layers is available [here](https://docs.yoctoproject.org/dev/dev-manual/layers.html).
@@ -81,7 +81,7 @@ Then to add this layer to our build, once again append it within the build/conf/
 
 Next, we want to customize the nginx [recipe ](https://github.com/openembedded/meta-openembedded/tree/master/meta-webserver/recipes-httpd/nginx) so it comes pre-configured with settings we want. Typically we don't directly modify recipes but rather we use bbappend files to alter recipes to our liking. For our purposes, we want to provide a different config file than the default one located [here](https://github.com/openembedded/meta-openembedded/blob/master/meta-webserver/recipes-httpd/nginx/files/nginx.conf)
 
-To creat a bbappends which targets the nginx recipe
+To create a bbappends which targets the nginx recipe
 
 ```cd layers
 recipetool newappend meta-aesd-webapp nginx
@@ -185,7 +185,7 @@ IMAGE_INSTALL:append = " nginx"
 ```
 Note that you need a space before 'nginx'.
 
-#Adding and configuring PostgreSQL to our layer
+# Adding and configuring PostgreSQL to our layer
 
 Now we want to add postgreSQL to our image.Fortunately the recipe for postgresql is already included within the meta-oe layer which is included in the project by default.
 So now we just add it to the local.conf file so now our added line should look like this:
@@ -223,7 +223,7 @@ pkg_postinst_ontarget:${PN}(){
 
 Now our image would contain postgresql which systemd would start up upon boot and would be initialized.
 
-#Adding gunicorn flask and sqlalchemy python packages
+# Adding gunicorn flask and sqlalchemy python packages
 
 For our flask application deployment, we would need several python packages. 
 
@@ -411,7 +411,7 @@ Once again, we must add this recipe to our list within out local,conf. It should
 IMAGE_INSTALL:append = " postgresql nginx python3-gunicorn python3-flask python3-sqlalchemy python-psycopg2 aesdwebapp"
 ```
 
-#Build the image
+# Build the image
 
 Finally we can build the image, we do this simply by running 
 
@@ -425,9 +425,10 @@ This could take a couple hours depending on how good your host machine is, but s
 
 # Flashing the image
 
-Once the build is complete you could follow the instructions [here ](https://github.com/OE4T/meta-tegra/wiki/Flashing-the-Jetson-Dev-Kit)to flash the image
+Once the build is complete you could follow the instructions [here ](https://github.com/OE4T/meta-tegra/wiki/Flashing-the-Jetson-Dev-Kit)to flash the image. My rootfs.ext4 came up to be 14gb so have a sufficently large sd card!
 
-#Testing out the application
+# Testing out the application
+
 
 
 

@@ -234,6 +234,8 @@ Fortunately all of these recipes are already included in the meta-python layer w
 ```
 IMAGE_INSTALL:append = " nginx postgresql python3-gunicorn python3-flask python3-sqlalchemy"
 ```
+
+
 #Adding a custom recipe for the python psycopg2 package
 
 Although something we won't explicitly use it, [psycopg2 ](https://www.psycopg.org/) is a python package that sqlAlchemy uses inorder to connect to a postgreSQL database. 
@@ -244,7 +246,103 @@ First install pipoe by doing
 
 ``` python3 -m pip install pipoe``
 
-Then lets create the location where the recipe would live
+Then lets create the location where the recipe would live by doing:
+
+```
+mkdir -p meta-aesd-webapp/recipes-devtools/psycopg2
+
+```
+Next cd to the newly created directory and run
+
+```
+pipoe -p psycopg2
+``
+
+You may get a warning about licensing, just type "LGPLv3"
+
+This should generate a psycopg2_x.x.x.bb file. To avoid warnings and issues, edit line 16 to inherit setuptool3 instead of setuptools and also add pypi. Line 16 should now look like:
+
+``` inherit setuptools3 pypi ```
+
+Also, to build this package,we require dependencies that postgresql package uses so lets add:
+
+```DEPENDS = "postgresql"```
+
+right after the line with "LIC_FILES_CHKSUM".
+
+Now if we went and try to build demo-image-full or python-psycopg2, we would run into this error:
+![image](https://github.com/cu-ecen-aeld/final-project-Silex93/assets/13033849/b6436a21-c36b-479d-a498-568844dfe10c)
+
+A fix was implemented for this via a patch as shown [here](https://docs.yoctoproject.org/pipermail/meta-virtualization/2015-August/001209.html). We can't use this exact [patch ](https://git.yoctoproject.org/meta-cloud-services/tree/meta-openstack/recipes-devtools/python/python-psycopg2/remove-pg-config.patch?h=kirkstone) since it is related to a previous version of the psycopg2 source code rand it would fail to apply. So let's create the patch ourselves!
+
+We are going to use the guidance from [here](https://wiki.yoctoproject.org/wiki/TipsAndTricks/Patching_the_source_for_a_recipe) to do this using devtool.
+
+Since we are building psycopg2, we need the to install libpq-dev in debian/ubunutu based systems or libpq-devel on Centos/Fedora/Cygwin/Babun based systems.
+
+Now run
+
+```devtool modify python-psycopg2 ```
+
+You would have gotten output which looked something like:
+
+```Recipe python-psycopg2 now set up to build from /home/aesdstudent/tegra-demo-distro/build/workspace/sources/python-psycopg2``
+
+This would now extract the source tree to a directory within our build directory. We can now go in and modify what we need to change and then we can save the changes by committing them and then running devtool-update-recipe python-psycopg2. This command would update our recipe with a patch!. 
+
+
+Now cd to the directory that was created for us above.
+
+According to the patch, the change we want to make is to the setup.cfg file by setting the [pg_config ](https://git.yoctoproject.org/meta-cloud-services/tree/meta-openstack/recipes-devtools/python/python-psycopg2/remove-pg-config.patch?h=kirkstone#n21) variable to /bin/true
+
+Now on your system we need the location of pg_config.Get this by running 
+
+``` which pg_config ```
+
+This returns a path of /usr/bin/pgconfig for me so ill be using that 
+
+Using a text editor, open the setup.cfg file and change the pg_config line to the path obtained. So for me i set it to.
+
+``` pg_config=/usr/bin/pg_config ```
+
+
+Now before commiting, we can test the build by doing 
+
+``` bitbake python-psycopg2 ```
+
+This is possible because devtool actually changes the location python-psycopg2 builds from to the new temporary directory instead of the SRC specified in our recipe. Now we are happy that it builds, we commit the changes using:
+
+```Bash 
+git add setup.cfg setup.py
+git commit -m "Modified for bitbake"
+
+```
+
+Now that we have commited, we can update our original recipe with the patch and the patch file by doing
+
+``` devtool update-recipe python-psycopg2 ```
+
+If you check the directory containing the recipe we made, you will see the patch file created in a files/ directory as well as a modification to the actual recipe to include this patch!
+
+Now that we are finished with the patch, we can use 
+
+``` devtool reset python-psycopg2 ```
+
+Lastly, to include this in our image, we would again update our local.conf file so it now has:
+
+```
+IMAGE_INSTALL:append = " nginx postgresql python3-gunicorn python3-flask python3-sqlalchemy python-psycopg2"
+```
+
+
+
+
+
+
+
+
+
+
+
 
 
 

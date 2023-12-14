@@ -1,11 +1,6 @@
 # Introduction
 
-Web applications are very popular due to their security,scalability, portability ,structured development and ever increasing amount of functionality.In most web application deployments, they follow the three-tier architecture which consists of the presentation tier,application tier and the data tier.
-
-![Diagram-55-scaled](https://github.com/cu-ecen-aeld/final-project-Silex93/assets/13033849/9032a737-a6e0-4777-bd1d-ccf5c50c6e64)
-Source: https://www.clickittech.com/devops/web-application-architecture
-
-More on web application architecture can be found [here](https://www.clickittech.com/devops/web-application-architecture/)
+Web applications are very popular due to their security,scalability, portability ,structured development and ever increasing amount of functionality.In most web application deployments, they follow the three-tier architecture which consists of the presentation tier,application tier and the data tier.More on web application architecture can be found [here](https://www.clickittech.com/devops/web-application-architecture/)
 and [here](https://www.ibm.com/topics/three-tier-architecture)
 
 In the grand scheme of things, these layers are implemented by different actors working with each other. These typically are:
@@ -21,7 +16,7 @@ In the grand scheme of things, these layers are implemented by different actors 
 This tutorial, we are going to setup a flask application within our own build of Yocto Linux. The intention is that once the image is booted up, the Flask application would be running an accessible at the address/port specified thanks to the other supporting elements.Of course the web browser is up to the client so we have no control of that.For this tutorial, we would be using the following software for each:
 
 - Jetson Nano 2gb(Computer)
-- Yocto Linux
+- Yocto Linux (Operating System)
 - Nginx (Web Server)
 - Gunicorn(Application Server)
 - Flask (Application)

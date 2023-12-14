@@ -52,12 +52,25 @@ This would allow us to now run bitbake commands. Remember you need to rerun the 
 You would notice there a several layers already included within the repos directory. The layer directory contains symlinks to the individual layers added to the repos directory(which was pulled using the submodule init command).
 The first thing we should do is create and add our own layer for this project. More on layers is available [here](https://docs.yoctoproject.org/dev/dev-manual/layers.html).
 
+First in the tegra-demo-distro directory, you MUST the following command whenever using any bitbake/devtool/recipetool etc commands:
+
+```Shell
+source ./setup-env
+```
+OR  
+```Shell
+. ./setup-env
+```
+
+
 For this, cd into the layers/ directory and then run:
 ```Shell
 bitbake-layers create-layer meta-aesd-webapp
 bitbake-layers add-layer meta-aesd-webapp
 
 ```
+
+
 This would create a layer with example configurations and then it would add it to our conf/local.conf file so it would be included when bitbake looks for recipes when we build our targets. This is done by simply editing the bblayers.conf file located in build/conf. Add to the BBLAYERS variable the path of your layer which you created.
 
 
@@ -106,75 +119,119 @@ user www;
 worker_processes 1;
 pid /run/nginx/nginx.pid;
 include /etc/nginx/modules-enabled/*.conf;
-error_log  /var/log/nginx/error.log warn;
+error_log /var/log/nginx/error.log warn;
 
-events {
-    worker_connections 768;
-    # multi_accept on;
+events
+{
+	worker_connections 768;
+	# multi_accept on;
 }
 
-http {
-    # Basic Settings
-    sendfile on;
-    tcp_nopush on;
-    tcp_nodelay on;
-    keepalive_timeout 65;
-    types_hash_max_size 2048;
-    # server_tokens off;
+http
+{
+	# Basic Settings
+	sendfile on;
+	tcp_nopush on;
+	tcp_nodelay on;
+	keepalive_timeout 65;
+	types_hash_max_size 2048;
+	# server_tokens off;
 
-    # server_names_hash_bucket_size 64;
-    # server_name_in_redirect off;
+	# server_names_hash_bucket_size 64;
+	# server_name_in_redirect off;
 
-    include       /etc/nginx/mime.types;
-    default_type  application/octet-stream;
+	include /etc/nginx/mime.types;
+	default_type application/octet-stream;
 
-    # SSL Settings
-    ssl_protocols TLSv1 TLSv1.1 TLSv1.2 TLSv1.3; # Dropping SSLv3, ref: POODLE
-    ssl_prefer_server_ciphers on;
+	# SSL Settings
+	ssl_protocols TLSv1 TLSv1.1 TLSv1.2 TLSv1.3; # Dropping SSLv3, ref: POODLE
+	ssl_prefer_server_ciphers on;
 
-    ## Logging
-    access_log /var/log/nginx/access.log;
-    error_log /var/log/nginx/error.log;
+	## Logging
+	access_log /var/log/nginx/access.log;
+	error_log /var/log/nginx/error.log;
 
-    ## Gzip settings
-    gzip  on;
+	## Gzip settings
+	gzip on;
 
-    gzip_vary on;
-    gzip_proxied any;
-    gzip_comp_level 6;
-    gzip_buffers 16 8k;
-    gzip_http_version 1.1;
-    gzip_types text/plain text/css application/json application/javascript text/xml application/xml application/xml+rss text/javascript;
-	
-	
-	server {
+	gzip_vary on;
+	gzip_proxied any;
+	gzip_comp_level 6;
+	gzip_buffers 16 8k;
+	gzip_http_version 1.1;
+	gzip_types text/plain text/css application/json application/javascript text/xml application/xml application/xml+rss text/javascript;
+
+
+	server
+	{
 		listen 80;
 		server_name localhost;
-		
-	 location / {
-      # checks for static file, if not found proxy to app
-      try_files $uri @proxy_to_app;
-    }
-		
-	
 
-    location @proxy_to_app {
-        proxy_pass http://127.0.0.1:8000;  # Gunicorn address and port
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
+		location /
+		{
+			# checks for static file, if not found proxy to app
+			try_files $uri @proxy_to_app;
+		}
 
-    # Additional configuration options, such as SSL, access logs, etc., can be added here
-}
 
-    ## Virtual Host Configs
-    include /etc/nginx/conf.d/*.conf;
-    #include /etc/nginx/sites-enabled/*;
+		location @proxy_to_app
+		{
+			proxy_pass http://127.0.0.1:8000; # Gunicorn address and port
+			proxy_set_header Host $host;
+			proxy_set_header X-Real-IP $remote_addr;
+			proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+			proxy_set_header X-Forwarded-Proto $scheme;
+		}
+
+		# Additional configuration options, such as SSL, access logs, etc., can be added here
+	}
+
+	## Virtual Host Configs
+	include /etc/nginx/conf.d/*.conf;
+	#include /etc/nginx/sites-enabled/*;
 }
 ```
-The main change here is commenting out #/etc/nginx/sites-enabled/* and redirecting traffic to our app which would run on port 8000. Note that by default our server configuration listens to port 80. With that, when we build a recipe including nginx, our conf file would be used.
+The base nginx.conf that I used is found in the recipe which we would be appending to. You can see the original one [here](https://github.com/openembedded/meta-openembedded/blob/master/meta-webserver/recipes-httpd/nginx/files/nginx.conf).
+
+The main changes are:
+
+* Commenting out #/etc/nginx/sites-enabled/*. This includes a default server configuration which would interfere with our setup since we would like to use port 80.
+
+* We add a server directive to listen on port 80. This is the standard port for http traffic and its what browsers use by default. We want to use http for our application so we add this block inside http{}
+
+```Nginx
+server
+	{
+		listen 80;
+		server_name localhost;
+}
+
+```
+* Next we add a location directive with a path of "/". This means if anyone navigates to we IP address the server is hosted on or simply just requesting a file such as <Address>/file.txt, this config would handle it. More on this [here](http://nginx.org/en/docs/http/ngx_http_core_module.html#location)
+
+```Nginx
+location /
+		{
+			# checks for static file, if not found proxy to app
+			try_files $uri @proxy_to_app;
+		}
+```
+* Also above we added try_files $uri @proxy_to_app. This just means that when navigating to this location, it would check if a file at $uri exists and if not, the location labeled "proxy_to_app" would be used. This is useful to preserve the ability to server basic static files without forwarding the request. More on this directive [here](http://nginx.org/en/docs/http/ngx_http_core_module.html#try_files)
+
+* Of course we have to define the proxy_to_app location which we do below:
+```Nginx
+location @proxy_to_app
+		{
+			proxy_pass http://127.0.0.1:8000; # Gunicorn address and port
+			proxy_set_header Host $host;
+			proxy_set_header X-Real-IP $remote_addr;
+			proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+			proxy_set_header X-Forwarded-Proto $scheme;
+		}
+```
+Since nginx acts as an intemediary between the client and the Gunicorn WSGI server, we would like to add information which may be otherwise lost as from the perspective of the Flask/Gunicorn server, the client would be nginx. So to do this we set additional headers. These headers are set using the proxy_set_header and these are all explained nginx.org/en/docs/http/ngx_http_core_module.html under "Embedded Variables". Also the proxy_pass is used to specify the destination address which in our case is the gunicorn instance running on localhost at port 8000.
+
+More information on configuring an nginx location as a reverse proxy is located [here](https://docs.nginx.com/nginx/admin-guide/web-server/reverse-proxy/)
 
 To actually add nginx to our build, there a multiple ways of doing this but for simplicty, we would edit the build/conf/local.conf file directly. To the bottom of the conf file add:
 

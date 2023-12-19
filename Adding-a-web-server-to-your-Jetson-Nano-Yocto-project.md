@@ -1,6 +1,6 @@
 # Introduction
 
-Web applications are very popular due to their security,scalability, portability ,structured development and ever increasing amount of functionality.In most web application deployments, they follow the three-tier architecture which consists of the presentation tier,application tier and the data tier.More on web application architecture can be found [here](https://www.clickittech.com/devops/web-application-architecture/)
+Web applications are very popular due to their security, scalability, portability ,structured development and ever increasing amount of functionality. In most web application deployments, they follow the three-tier architecture which consists of the presentation tier, application tier and the data tier. More on web application architecture can be found [here](https://www.clickittech.com/devops/web-application-architecture/)
 and [here](https://www.ibm.com/topics/three-tier-architecture)
 
 In the grand scheme of things, these layers are implemented by different actors working with each other. These typically are:
@@ -207,7 +207,7 @@ server
 }
 
 ```
-* Next we add a location directive with a path of `"/"`. This means if anyone navigates to we IP address the server is hosted on or simply just requesting a file such as <Address>/file.txt, this config would handle it. More on this [here](http://nginx.org/en/docs/http/ngx_http_core_module.html#location)
+* Next we add a location directive with a path of `"/"`. This means if anyone navigates to we IP address the server is hosted on or simply just requesting a file such as `<Address>/file.txt`, this config would handle it. More on this [here](http://nginx.org/en/docs/http/ngx_http_core_module.html#location)
 
 ```Nginx
 location /
